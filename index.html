@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Mattress Scout — Showroom Tracker</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Safe-area spacing for Android/iOS bottom gesture bars */
+    .pb-safe {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .nav-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    /* Custom touch-friendly range sliders (thumb-only drag to prevent accidental scroll taps) */
+    input[type="range"].score-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+      pointer-events: none;
+      touch-action: pan-y;
+    }
+    .dark input[type="range"].score-slider {
+      background: #334155;
+    }
+    input[type="range"].score-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    input[type="range"].score-slider::-moz-range-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    input[type="range"].score-slider.unrated::-webkit-slider-thumb {
+      background: #94a3b8;
+    }
+    input[type="range"].score-slider.unrated::-moz-range-thumb {
+      background: #94a3b8;
+    }
+    /* Print Report Styles */
+    #print-report {
+      display: none;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #app-shell, #modal-root, #toast-container {
+        display: none !important;
+      }
+      #print-report {
+        display: block !important;
+      }
+      .print-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-blue-500/20">
+
+  <!-- Main Interactive App Shell -->
+  <div id="app-shell" class="max-w-2xl mx-auto min-h-screen flex flex-col">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-back" type="button" class="hidden p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition" aria-label="Go back">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-lg font-bold tracking-tight truncate">Mattress Scout</h1>
+          <p id="header-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">North Hills &amp; Wexford Route</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-open-print" type="button" title="Print / Save PDF Report" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Print report">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+        </button>
+        <button id="btn-open-data" type="button" title="Backup, ZIP Export &amp; Import" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Backup and sync">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+        </button>
+        <button id="btn-toggle-theme" type="button" title="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle theme">
+          <svg id="icon-theme" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Dwell Timer Floating Banner -->
+    <div id="global-timer-bar" class="hidden sticky top-[61px] z-20 bg-emerald-600 text-white px-4 py-2 flex items-center justify-between gap-2 text-sm shadow">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse shrink-0"></span>
+        <span id="global-timer-label" class="font-medium truncate">Dwell Timer Running</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="global-timer-clock" class="font-mono font-bold text-base">10:00</span>
+        <button id="btn-jump-timer" type="button" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold">Open Bed</button>
+      </div>
+    </div>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="flex-1 px-4 pt-4 pb-safe space-y-4">
+      <!-- Views rendered dynamically by JS -->
+    </main>
+
+    <!-- Persistent 2-Tab Bottom Navigation -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 nav-safe">
+      <div class="max-w-2xl mx-auto grid grid-cols-2">
+        <button id="tab-stores" type="button" class="py-3 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1-5h16l1 5M4 9h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V9zm5 4h6"/></svg>
+          <span>Stores</span>
+        </button>
+        <button id="tab-ranking" type="button" class="py-3 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span id="tab-ranking-label">Ranking</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal Root (Confirm Delete, Add Store, Data/ZIP Backup, Media Lightbox) -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+
+  <!-- Dedicated Printable Report Container (shown only during window.print()) -->
+  <div id="print-report" class="p-6 max-w-4xl mx-auto text-slate-900"></div>
+
+  <script>
+    /* =========================================================================
+       MATTRESS SCOUT PWA — SINGLE-FILE ARCHITECTURE
+       Modules:
+         1. Config & Preloaded Seed Data (4 Stops, 16 Beds)
+         2. Version-Safe IndexedDB Layer (with graceful in-memory fallback)
+         3. Scoring Engine (35% Shoulder/Hip, 25% Plush, 25% Motion, 15% Edge)
+         4. Media Pipeline (Canvas 1280px JPEG + 200px Thumb + Raw Video Blob)
+         5. Zero-Dependency ZIP Writer & Reader (STORE Method 0 + CRC-32)
+         6. Sleep-Proof Dwell Timer (Timestamp-based + Wake Lock + Web Audio)
+         7. UI Views (Stores, Store Detail, Add/Edit Bed, Expandable Ranking)
+         8. Modals (2-Step Delete, Add Store, Data/ZIP/Drive, Lightbox)
+         9. Print Report Generator (@media print)
+       ========================================================================= */
+
+    const APP_VERSION = '1.0.2';
+    const DB_NAME = 'mattress_scout_db';
+    const DB_VERSION = 1;
+    const SEED_VERSION = 1;
+
+    const WEIGHTS = {
+      shoulderHip: 0.35,
+      plushness: 0.25,
+      motionIsolation: 0.25,
+      alignmentEdge: 0.15
+    };
+
+    /* -------------------------------------------------------------------------
+       1. PRELOADED SEED DATA (Stores & Mattresses)
+       ------------------------------------------------------------------------- */
+    const SEED_STORES = [
+      {
+        id: 'store-mf-mcknight',
+        stopOrder: 1,
+        stopLabel: 'Stop 1: McKnight Road Corridor',
+        name: 'Mattress Firm McKnight',
+        address: '7975 McKnight Rd, Pittsburgh, PA',
+        trialNote: '120-night sleep trial: full refund or exchange (30-night min; $249.99 processing fee).',
+        defaultReturnFee: 250,
+        isSeed: true
+      },
+      {
+        id: 'store-levin-wexford',
+        stopOrder: 2,
+        stopLabel: 'Stop 2: Wexford (Route 19)',
+        name: 'Levin Furniture & Mattress',
+        address: '10688 Perry Hwy, Wexford, PA',
+        trialNote: '120-day comfort guarantee: one-time exchange after 21–30 nights (protector + pillow required; $99–$149 fee).',
+        defaultReturnFee: 149,
+        isSeed: true
+      },
+      {
+        id: 'store-macys-rosspark',
+        stopOrder: 3,
+        stopLabel: 'Stop 3: Ross Park Mall',
+        name: "Macy's Furniture & Mattress Gallery",
+        address: '1014 Ross Park Mall Dr, Pittsburgh, PA',
+        trialNote: '120-day one-time exchange or return ($99 pickup + 15% preference fee; Purple & Saatva exempt).',
+        defaultReturnFee: 99,
+        isSeed: true
+      },
+      {
+        id: 'store-purple-rosspark',
+        stopOrder: 3,
+        stopLabel: 'Stop 3: Ross Park Mall',
+        name: 'Purple Showroom (Ross Park Mall)',
+        address: '1000 Ross Park Mall Dr, Pittsburgh, PA',
+        trialNote: '100-night sleep trial: free return or exchange after 21 nights ($0 restocking/pickup fee).',
+        defaultReturnFee: 0,
+        isSeed: true
+      },
+      {
+        id: 'store-online-backups',
+        stopOrder: 4,
+        stopLabel: 'Stop 4: Online / Direct-to-Door',
+        name: 'Online Luxury Backups',
+        address: 'Saatva / Helix / Raymour & Flanigan Online',
+        trialNote: 'Saatva: 365-night ($99 fee) | Helix: 100-night ($0 fee) | Raymour Online: 120-day exchange ($199.99 fee).',
+        defaultReturnFee: 99,
+        isSeed: true
+      }
+    ];
+
+    const SEED_BEDS = [
+      {
+        id: 'bed-mf-beautyrest-s3',
+        storeId: 'store-mf-mcknight',
+        name: 'Beautyrest Black Series Three Plush Pillow Top (Full)',
+        materials: 'Triple-stranded pocketed coils, 2K nano coils, ventilated latex',
+        coldRoomSafe: 'yes',
+        returnFee: 250,
+        isSeed: true
+      },
+      {
+        id: 'bed-mf-kingsdown-passions',
+        storeId: 'store-mf-mcknight',
+        name: 'Kingsdown Passions Bridgepointe / Kelbrooke 16" Plush (Full)',
+        materials: 'Tri-zoned wrapped coils, lofty Euro pillow top',
+        coldRoomSafe: 'yes',
+        returnFee: 250,
+        isSeed: true
+      },
+      {
+        id: 'bed-mf-sealy-brenham',
+        storeId: 'store-mf-mcknight',
+        name: 'Sealy Posturepedic Elite Brenham II 16" Soft Euro Top (Full)',
+        materials: 'Responsive pocketed coils, soft Euro top comfort foams',
+        coldRoomSafe: 'yes',
+        returnFee: 250,
+        isSeed: true
+      },
+      {
+        id: 'bed-mf-stearns-lux',
+        storeId: 'store-mf-mcknight',
+        name: 'Stearns & Foster Lux Estate 15" Plush Euro Pillowtop (Full)',
+        materials: 'IntelliCoil HD, Tempur-Indulge memory foam (check cold stiffness)',
+        coldRoomSafe: 'caution',
+        returnFee: 250,
+        isSeed: true
+      },
+      {
+        id: 'bed-levin-avocado',
+        storeId: 'store-levin-wexford',
+        name: 'Avocado Luxury Organic Plush / Pillow-Top Hybrid (Full)',
+        materials: 'Natural Dunlop/Talalay latex, wool, pocketed coils',
+        coldRoomSafe: 'yes',
+        returnFee: 149,
+        isSeed: true
+      },
+      {
+        id: 'bed-levin-beautyrest',
+        storeId: 'store-levin-wexford',
+        name: 'Beautyrest Black Plush Pillow Top (Full)',
+        materials: 'Triple-stranded pocketed coils, nano coils, ventilated latex',
+        coldRoomSafe: 'yes',
+        returnFee: 149,
+        isSeed: true
+      },
+      {
+        id: 'bed-levin-stearns',
+        storeId: 'store-levin-wexford',
+        name: 'Stearns & Foster Lux Estate Plush Euro Pillowtop (Full)',
+        materials: 'IntelliCoil HD, Tempur-Indulge memory foam (check cold stiffness)',
+        coldRoomSafe: 'caution',
+        returnFee: 149,
+        isSeed: true
+      },
+      {
+        id: 'bed-levin-sealy',
+        storeId: 'store-levin-wexford',
+        name: 'Sealy Posturepedic Elite Hybrid Brenham II Soft (Full)',
+        materials: 'Responsive pocketed coils, soft Euro top',
+        coldRoomSafe: 'yes',
+        returnFee: 149,
+        isSeed: true
+      },
+      {
+        id: 'bed-macys-aireloom',
+        storeId: 'store-macys-rosspark',
+        name: 'Hotel Collection by Aireloom Plush Luxetop (Full)',
+        materials: 'Handmade micro-coils, cotton, copper-infused foams (no dense memory foam)',
+        coldRoomSafe: 'yes',
+        returnFee: 99,
+        isSeed: true
+      },
+      {
+        id: 'bed-macys-beautyrest',
+        storeId: 'store-macys-rosspark',
+        name: 'Beautyrest Black Series Three Plush Pillow Top (Full)',
+        materials: 'Triple-stranded coils, 2K nano coils, ventilated latex',
+        coldRoomSafe: 'yes',
+        returnFee: 99,
+        isSeed: true
+      },
+      {
+        id: 'bed-macys-sealy-charter',
+        storeId: 'store-macys-rosspark',
+        name: 'Charter Club by Sealy Restful Retreat 15.5" Plush (Full)',
+        materials: 'High-density pocketed coils, copper latex, plush quilting',
+        coldRoomSafe: 'yes',
+        returnFee: 99,
+        isSeed: true
+      },
+      {
+        id: 'bed-purple-restoreplus',
+        storeId: 'store-purple-rosspark',
+        name: 'Purple RestorePlus 13" Soft Hybrid (Full)',
+        materials: '3" hyper-elastic GelFlex Grid over zoned coils (temperature neutral)',
+        coldRoomSafe: 'yes',
+        returnFee: 0,
+        isSeed: true
+      },
+      {
+        id: 'bed-online-saatva-classic',
+        storeId: 'store-online-backups',
+        name: 'Saatva Classic — Plush Soft (Full)',
+        materials: 'Dual-coil luxury innerspring, 3" Euro pillow top, organic cotton/wool',
+        coldRoomSafe: 'yes',
+        returnFee: 99,
+        isSeed: true
+      },
+      {
+        id: 'bed-online-saatva-rx',
+        storeId: 'store-online-backups',
+        name: 'Saatva RX (Full)',
+        materials: 'Micro-coils + therapeutic pressure-relief modules for hip/shoulder pain',
+        coldRoomSafe: 'yes',
+        returnFee: 99,
+        isSeed: true
+      },
+      {
+        id: 'bed-online-helix-sunset',
+        storeId: 'store-online-backups',
+        name: 'Helix Sunset Luxe (Full)',
+        materials: 'Zoned wrapped coils, plush quilted pillow top for lightweight side sleepers',
+        coldRoomSafe: 'yes',
+        returnFee: 0,
+        isSeed: true
+      },
+      {
+        id: 'bed-online-raymour-aireloom',
+        storeId: 'store-online-backups',
+        name: 'Raymour Online: Aireloom Pure Luxury Santa Barbara Plush (Full)',
+        materials: 'Dual micro-coil layers, TerraPur natural latex, cotton',
+        coldRoomSafe: 'yes',
+        returnFee: 200,
+        isSeed: true
+      }
+    ];
+
+    /* -------------------------------------------------------------------------
+       2. VERSION-SAFE INDEXEDDB LAYER (with automatic in-memory fallback)
+       ------------------------------------------------------------------------- */
+    const DB = (() => {
+      let dbInstance = null;
+      let memoryMode = false;
+      const mem = {
+        meta: new Map(),
+        stores: new Map(),
+        beds: new Map(),
+        media: new Map()
+      };
+
+      async function init() {
+        try {
+          if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persist().catch(() => {});
+          }
+          dbInstance = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('meta')) {
+                db.createObjectStore('meta', { keyPath: 'key' });
+              }
+              if (!db.objectStoreNames.contains('stores')) {
+                db.createObjectStore('stores', { keyPath: 'id' });
+              }
+              if (!db.objectStoreNames.contains('beds')) {
+                const bedStore = db.createObjectStore('beds', { keyPath: 'id' });
+                bedStore.createIndex('storeId', 'storeId', { unique: false });
+              }
+              if (!db.objectStoreNames.contains('media')) {
+                const mediaStore = db.createObjectStore('media', { keyPath: 'id' });
+                mediaStore.createIndex('bedId', 'bedId', { unique: false });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB unavailable, falling back to in-memory store:', err);
+          memoryMode = true;
+        }
+        await seedIfNeeded();
+      }
+
+      function isMemoryMode() {
+        return memoryMode;
+      }
+
+      async function getAll(storeName) {
+        if (memoryMode) return Array.from(mem[storeName].values());
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function get(storeName, key) {
+        if (memoryMode) return mem[storeName].get(key) || null;
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function put(storeName, value) {
+        if (memoryMode) {
+          const k = storeName === 'meta' ? value.key : value.id;
+          mem[storeName].set(k, value);
+          return value;
+        }
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(value);
+          tx.oncomplete = () => resolve(value);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function remove(storeName, key) {
+        if (memoryMode) {
+          mem[storeName].delete(key);
+          return;
+        }
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function clearStore(storeName) {
+        if (memoryMode) {
+          mem[storeName].clear();
+          return;
+        }
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function getMediaByBed(bedId) {
+        if (memoryMode) {
+          return Array.from(mem.media.values()).filter(m => m.bedId === bedId).sort((a, b) => a.createdAt - b.createdAt);
+        }
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction('media', 'readonly');
+          const idx = tx.objectStore('media').index('bedId');
+          const req = idx.getAll(bedId);
+          req.onsuccess = () => resolve((req.result || []).sort((a, b) => a.createdAt - b.createdAt));
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function seedIfNeeded() {
+        const deletedMeta = (await get('meta', 'deletedSeedIds')) || { key: 'deletedSeedIds', value: [] };
+        const deletedSet = new Set(deletedMeta.value || []);
+        const now = Date.now();
+
+        for (const s of SEED_STORES) {
+          if (deletedSet.has(s.id)) continue;
+          const existing = await get('stores', s.id);
+          if (!existing) {
+            await put('stores', { ...s, createdAt: now, updatedAt: now });
+          }
+        }
+
+        for (const b of SEED_BEDS) {
+          if (deletedSet.has(b.id)) continue;
+          const existing = await get('beds', b.id);
+          if (!existing) {
+            await put('beds', {
+              id: b.id,
+              storeId: b.storeId,
+              name: b.name,
+              materials: b.materials,
+              coldRoomSafe: b.coldRoomSafe,
+              primaryPhotoId: null,
+              mediaIds: [],
+              scores: { shoulderHip: null, plushness: null, motionIsolation: null, alignmentEdge: null },
+              price: null,
+              requiredAddOns: null,
+              returnFee: b.returnFee,
+              notes: '',
+              dwellCompleted: false,
+              status: 'untested',
+              isSeed: true,
+              createdAt: now,
+              updatedAt: 0
+            });
+          }
+        }
+
+        await put('meta', { key: 'seedVersion', value: SEED_VERSION });
+      }
+
+      async function recordTombstone(id) {
+        const deletedMeta = (await get('meta', 'deletedSeedIds')) || { key: 'deletedSeedIds', value: [] };
+        const set = new Set(deletedMeta.value || []);
+        set.add(id);
+        await put('meta', { key: 'deletedSeedIds', value: Array.from(set) });
+      }
+
+      return { init, isMemoryMode, getAll, get, put, remove, clearStore, getMediaByBed, recordTombstone };
+    })();
+
+    /* -------------------------------------------------------------------------
+       3. SCORING ENGINE
+       ------------------------------------------------------------------------- */
+    function computeWeightedScore(scores) {
+      if (!scores) return null;
+      let totalWeight = 0;
+      let sum = 0;
+      for (const [key, w] of Object.entries(WEIGHTS)) {
+        const val = scores[key];
+        if (typeof val === 'number' && !Number.isNaN(val)) {
+          sum += val * w;
+          totalWeight += w;
+        }
+      }
+      if (totalWeight === 0) return null;
+      return Math.round((sum / totalWeight) * 100) / 100;
+    }
+
+    function formatCurrency(val) {
+      if (val === null || val === undefined || val === '') return '—';
+      const num = Number(val);
+      if (Number.isNaN(num)) return '—';
+      return '$' + num.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 KB';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    /* -------------------------------------------------------------------------
+       4. MEDIA PIPELINE (Canvas Resize + Thumbnail + Video Capture)
+       ------------------------------------------------------------------------- */
+    async function processPhotoFile(file) {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const mainBlob = await resizeBitmapToBlob(bitmap, 1280, 0.82);
+        const thumbBlob = await resizeBitmapToBlob(bitmap, 200, 0.72);
+        return { blob: mainBlob, thumbBlob, mimeType: 'image/jpeg', sizeBytes: mainBlob.size };
+      } finally {
+        if (bitmap.close) bitmap.close();
+      }
+    }
+
+    function resizeBitmapToBlob(bitmap, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        let { width, height } = bitmap;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Failed to encode image'));
+        }, 'image/jpeg', quality);
+      });
+    }
+
+    async function processVideoFile(file) {
+      let thumbBlob = null;
+      try {
+        thumbBlob = await extractVideoThumb(file);
+      } catch (e) {
+        thumbBlob = null;
+      }
+      return {
+        blob: file,
+        thumbBlob,
+        mimeType: file.type || 'video/mp4',
+        sizeBytes: file.size
+      };
+    }
+
+    function extractVideoThumb(file) {
+      return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        const url = URL.createObjectURL(file);
+        video.preload = 'metadata';
+        video.muted = true;
+        video.playsInline = true;
+        video.src = url;
+        const cleanup = () => URL.revokeObjectURL(url);
+        video.onloadeddata = () => {
+          video.currentTime = Math.min(0.5, video.duration || 0);
+        };
+        video.onseeked = () => {
+          try {
+            const maxDim = 200;
+            const ratio = Math.min(maxDim / (video.videoWidth || 200), maxDim / (video.videoHeight || 200), 1);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((video.videoWidth || 200) * ratio));
+            canvas.height = Math.max(1, Math.round((video.videoHeight || 200) * ratio));
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => {
+              cleanup();
+              resolve(blob);
+            }, 'image/jpeg', 0.7);
+          } catch (err) {
+            cleanup();
+            reject(err);
+          }
+        };
+        video.onerror = () => { cleanup(); reject(new Error('Video thumb failed')); };
+        setTimeout(() => { cleanup(); reject(new Error('Video thumb timeout')); }, 3000);
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       5. ZERO-DEPENDENCY ZIP WRITER & READER (Method 0 STORE + IEEE CRC-32)
+       ------------------------------------------------------------------------- */
+    const ZipUtil = (() => {
+      const crcTable = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        crcTable[i] = c >>> 0;
+      }
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function createZip(entries) {
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const nameBytes = enc.encode(entry.name);
+          const data = entry.data;
+          const crc = crc32(data);
+          const size = data.length;
+
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, data);
+
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          cdh.set(nameBytes, 46);
+
+          centralParts.push(cdh);
+          offset += lfh.length + size;
+        }
+
+        const centralSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      async function readZip(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const dec = new TextDecoder();
+
+        let eocdOffset = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) throw new Error('Invalid ZIP archive (missing EOCD).');
+
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        let cdOffset = view.getUint32(eocdOffset + 16, true);
+        const files = new Map();
+
+        for (let i = 0; i < totalEntries; i++) {
+          if (view.getUint32(cdOffset, true) !== 0x02014b50) {
+            throw new Error('Corrupt ZIP central directory.');
+          }
+          const method = view.getUint16(cdOffset + 10, true);
+          const compSize = view.getUint32(cdOffset + 20, true);
+          const nameLen = view.getUint16(cdOffset + 28, true);
+          const extraLen = view.getUint16(cdOffset + 30, true);
+          const commentLen = view.getUint16(cdOffset + 32, true);
+          const localOffset = view.getUint32(cdOffset + 42, true);
+          const name = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+
+          if (method !== 0) {
+            throw new Error(`Unsupported ZIP compression method (${method}) for ${name}. Use a Mattress Scout ZIP backup.`);
+          }
+
+          const localNameLen = view.getUint16(localOffset + 26, true);
+          const localExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+          const fileData = bytes.slice(dataStart, dataStart + compSize);
+          files.set(name, fileData);
+
+          cdOffset += 46 + nameLen + extraLen + commentLen;
+        }
+        return files;
+      }
+
+      return { createZip, readZip };
+    })();
+
+    /* -------------------------------------------------------------------------
+       6. SLEEP-PROOF DWELL TIMER (Timestamp + Wake Lock + Web Audio Chime)
+       ------------------------------------------------------------------------- */
+    const DwellTimer = (() => {
+      let state = { bedId: null, bedName: '', endTimeMs: null, remainingMs: 600000, running: false };
+      let intervalId = null;
+      let wakeLock = null;
+      const listeners = new Set();
+
+      async function init() {
+        const saved = await DB.get('meta', 'activeTimer');
+        if (saved && saved.value) {
+          state = saved.value;
+          if (state.running && state.endTimeMs) {
+            const left = state.endTimeMs - Date.now();
+            if (left <= 0) {
+              await finishTimer();
+            } else {
+              startTicker();
+              requestWakeLock();
+            }
+          }
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && state.running) {
+            tick();
+            requestWakeLock();
+          }
+        });
+      }
+
+      async function persist() {
+        await DB.put('meta', { key: 'activeTimer', value: state });
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+          }
+        } catch (_) {}
+      }
+
+      function releaseWakeLock() {
+        if (wakeLock) {
+          wakeLock.release().catch(() => {});
+          wakeLock = null;
+        }
+      }
+
+      function playChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const notes = [523.25, 659.25, 783.99];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.18 + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.65);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.18);
+            osc.stop(ctx.currentTime + idx * 0.18 + 0.7);
+          });
+        } catch (_) {}
+        if (navigator.vibrate) {
+          navigator.vibrate([250, 120, 250, 120, 400]);
+        }
+      }
+
+      function startTicker() {
+        if (intervalId) clearInterval(intervalId);
+        intervalId = setInterval(tick, 500);
+      }
+
+      async function tick() {
+        if (!state.running || !state.endTimeMs) return;
+        const left = state.endTimeMs - Date.now();
+        if (left <= 0) {
+          await finishTimer();
+        } else {
+          state.remainingMs = left;
+          notify();
+        }
+      }
+
+      async function finishTimer() {
+        if (intervalId) clearInterval(intervalId);
+        intervalId = null;
+        releaseWakeLock();
+        const completedBedId = state.bedId;
+        const completedName = state.bedName;
+        state.running = false;
+        state.remainingMs = 0;
+        state.endTimeMs = null;
+        await persist();
+        playChime();
+        showToast(`Dwell test complete${completedName ? ' for ' + completedName : ''}! Time to rate.`, 'success');
+
+        if (completedBedId) {
+          const bed = await DB.get('beds', completedBedId);
+          if (bed) {
+            bed.dwellCompleted = true;
+            bed.updatedAt = Date.now();
+            await DB.put('beds', bed);
+          }
+        }
+        notify();
+      }
+
+      async function start(bedId, bedName, durationMs = 600000) {
+        const ms = (state.bedId === bedId && !state.running && state.remainingMs > 0)
+          ? state.remainingMs
+          : durationMs;
+        state = {
+          bedId,
+          bedName,
+          endTimeMs: Date.now() + ms,
+          remainingMs: ms,
+          running: true
+        };
+        await persist();
+        requestWakeLock();
+        startTicker();
+        notify();
+      }
+
+      async function pause() {
+        if (!state.running) return;
+        if (intervalId) clearInterval(intervalId);
+        intervalId = null;
+        releaseWakeLock();
+        state.remainingMs = Math.max(0, state.endTimeMs - Date.now());
+        state.endTimeMs = null;
+        state.running = false;
+        await persist();
+        notify();
+      }
+
+      async function reset(bedId, bedName, durationMs = 600000) {
+        if (intervalId) clearInterval(intervalId);
+        intervalId = null;
+        releaseWakeLock();
+        state = { bedId, bedName, endTimeMs: null, remainingMs: durationMs, running: false };
+        await persist();
+        notify();
+      }
+
+      function getState() {
+        return { ...state };
+      }
+
+      function subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      }
+
+      function notify() {
+        listeners.forEach(fn => fn(getState()));
+      }
+
+      function formatClock(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      return { init, start, pause, reset, getState, subscribe, formatClock };
+    })();
+
+    /* -------------------------------------------------------------------------
+       7. APP STATE, ROUTING & HELPERS
+       ------------------------------------------------------------------------- */
+    const AppState = {
+      view: 'stores',        // 'stores' | 'store-detail' | 'bed-form' | 'ranking'
+      selectedStoreId: null,
+      editingBedId: null,    // null when adding new bed
+      draftBed: null,        // active draft object in bed-form
+      draftMedia: [],        // media items for current bed-form
+      expandedRankIds: new Set(),
+      rankSort: 'score',     // 'score' | 'price' | 'cold'
+      objectUrls: []
+    };
+
+    const NAV_DRAFT_KEY = 'mattress_scout_nav_draft';
+
+    // Synchronously persist active route & form draft so Android OOM camera reloads recover cleanly
+    function persistDraftState() {
+      try {
+        const payload = {
+          view: AppState.view,
+          selectedStoreId: AppState.selectedStoreId,
+          editingBedId: AppState.editingBedId,
+          draftBed: AppState.view === 'bed-form' ? AppState.draftBed : null
+        };
+        localStorage.setItem(NAV_DRAFT_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    async function restoreDraftState() {
+      try {
+        const raw = localStorage.getItem(NAV_DRAFT_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.view) return;
+        if (saved.view === 'bed-form' && saved.draftBed && saved.draftBed.id) {
+          AppState.view = 'bed-form';
+          AppState.selectedStoreId = saved.selectedStoreId || saved.draftBed.storeId;
+          AppState.editingBedId = saved.editingBedId ?? null;
+          AppState.draftBed = saved.draftBed;
+          AppState.draftMedia = await DB.getMediaByBed(saved.draftBed.id);
+          if (!AppState.draftBed.primaryPhotoId) {
+            const firstPhoto = AppState.draftMedia.find(m => m.kind === 'photo');
+            if (firstPhoto) AppState.draftBed.primaryPhotoId = firstPhoto.id;
+          }
+        } else if (saved.view === 'store-detail' && saved.selectedStoreId) {
+          const store = await DB.get('stores', saved.selectedStoreId);
+          if (store) {
+            AppState.view = 'store-detail';
+            AppState.selectedStoreId = saved.selectedStoreId;
+          }
+        } else if (saved.view === 'ranking') {
+          AppState.view = 'ranking';
+        }
+      } catch (_) {}
+    }
+
+    function trackUrl(blob) {
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      AppState.objectUrls.push(url);
+      return url;
+    }
+
+    function revokeTrackedUrls() {
+      for (const u of AppState.objectUrls) {
+        try { URL.revokeObjectURL(u); } catch (_) {}
+      }
+      AppState.objectUrls = [];
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-center transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function coldBadgeHtml(flag) {
+      if (flag === 'yes') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Cold-Safe</span>`;
+      }
+      if (flag === 'caution') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Caution: Memory Foam</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Cold Check: Unset</span>`;
+    }
+
+    window.addEventListener('error', (e) => {
+      showToast('App error: ' + (e.message || 'Unknown error'), 'error');
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const msg = e.reason && e.reason.message ? e.reason.message : String(e.reason || 'Async error');
+      showToast('App error: ' + msg, 'error');
+    });
+
+    /* -------------------------------------------------------------------------
+       8. VIEW RENDERERS
+       ------------------------------------------------------------------------- */
+    async function render() {
+      persistDraftState();
+      revokeTrackedUrls();
+      const main = document.getElementById('main-content');
+      const btnBack = document.getElementById('btn-back');
+      const titleEl = document.getElementById('header-title');
+      const subEl = document.getElementById('header-subtitle');
+      const bottomNav = document.getElementById('bottom-nav');
+
+      const beds = await DB.getAll('beds');
+      const ratedCount = beds.filter(b => computeWeightedScore(b.scores) !== null).length;
+      document.getElementById('tab-ranking-label').textContent = ratedCount > 0 ? `Ranking (${ratedCount})` : 'Ranking';
+
+      const tabStores = document.getElementById('tab-stores');
+      const tabRanking = document.getElementById('tab-ranking');
+      const onStores = AppState.view === 'stores' || AppState.view === 'store-detail';
+      tabStores.className = `py-3 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition ${onStores ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`;
+      tabRanking.className = `py-3 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition ${AppState.view === 'ranking' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`;
+
+      if (AppState.view === 'stores') {
+        btnBack.classList.add('hidden');
+        bottomNav.classList.remove('hidden');
+        titleEl.textContent = 'Select a Store';
+        subEl.textContent = 'North Hills, Wexford & Ross Park Route';
+        await renderStoresView(main);
+      } else if (AppState.view === 'store-detail') {
+        btnBack.classList.remove('hidden');
+        bottomNav.classList.remove('hidden');
+        await renderStoreDetailView(main, titleEl, subEl);
+      } else if (AppState.view === 'bed-form') {
+        btnBack.classList.remove('hidden');
+        bottomNav.classList.add('hidden');
+        await renderBedFormView(main, titleEl, subEl);
+      } else if (AppState.view === 'ranking') {
+        btnBack.classList.add('hidden');
+        bottomNav.classList.remove('hidden');
+        titleEl.textContent = 'Ranked Mattresses';
+        subEl.textContent = `${ratedCount} rated • Tap any card for breakdown`;
+        await renderRankingView(main);
+      }
+
+      updateGlobalTimerBar(DwellTimer.getState());
+    }
+
+    // --- VIEW 1: STORES LIST ---
+    async function renderStoresView(container) {
+      const stores = (await DB.getAll('stores')).sort((a, b) => (a.stopOrder - b.stopOrder) || a.name.localeCompare(b.name));
+      const beds = await DB.getAll('beds');
+
+      const bedsByStore = new Map();
+      for (const b of beds) {
+        if (!bedsByStore.has(b.storeId)) bedsByStore.set(b.storeId, []);
+        bedsByStore.get(b.storeId).push(b);
+      }
+
+      let html = `
+        <details class="rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 p-3.5 text-sm">
+          <summary class="font-semibold text-blue-900 dark:text-blue-200 cursor-pointer flex items-center justify-between list-none">
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Showroom 4-Point Test Reminder
+            </span>
+            <span class="text-xs font-medium text-blue-600 dark:text-blue-400">Tap to expand</span>
+          </summary>
+          <ul class="mt-2.5 space-y-1.5 text-xs text-blue-900/90 dark:text-blue-200/90 list-disc pl-5">
+            <li><strong>Pillow Loft:</strong> Bring her pillow (or match its height) before judging shoulder/hip pressure.</li>
+            <li><strong>10-Min Side Dwell:</strong> Lie on her side for 10 minutes on top contenders so layers settle.</li>
+            <li><strong>Partner Bounce:</strong> Eyes closed while you sit and roll on the other side to score motion isolation.</li>
+            <li><strong>Cold-Room Check:</strong> Low-60s rooms stiffen memory foam—favor latex, micro-coils, or GelFlex.</li>
+          </ul>
+        </details>
+
+        <div class="flex items-center justify-between pt-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Showroom Route (${stores.length})</h2>
+          <button id="btn-add-store" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add Store
+          </button>
+        </div>
+
+        <div class="space-y-3">
+      `;
+
+      for (const store of stores) {
+        const storeBeds = bedsByStore.get(store.id) || [];
+        const testedCount = storeBeds.filter(b => computeWeightedScore(b.scores) !== null).length;
+        html += `
+          <button type="button" data-store-id="${escapeHtml(store.id)}" class="store-card w-full text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:border-blue-400 dark:hover:border-blue-600 transition active:scale-[0.99]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400 mb-0.5">${escapeHtml(store.stopLabel || 'Custom Store')}</span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(store.name)}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(store.address || '')}</p>
+              </div>
+              <div class="shrink-0 flex flex-col items-end gap-1">
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${testedCount > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">
+                  ${testedCount}/${storeBeds.length} tested
+                </span>
+              </div>
+            </div>
+            <div class="mt-3 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200">
+              <strong>Trial:</strong> ${escapeHtml(store.trialNote || 'Ask sales associate for trial & return fees.')}
+            </div>
+          </button>
+        `;
+      }
+
+      html += `</div>`;
+      container.innerHTML = html;
+
+      container.querySelectorAll('.store-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AppState.selectedStoreId = btn.dataset.storeId;
+          AppState.view = 'store-detail';
+          render();
+        });
+      });
+
+      const btnAddStore = document.getElementById('btn-add-store');
+      if (btnAddStore) btnAddStore.addEventListener('click', openAddStoreModal);
+    }
+
+    // --- VIEW 2: STORE DETAIL ---
+    async function renderStoreDetailView(container, titleEl, subEl) {
+      const store = await DB.get('stores', AppState.selectedStoreId);
+      if (!store) {
+        AppState.view = 'stores';
+        return render();
+      }
+      titleEl.textContent = store.name;
+      subEl.textContent = store.address || store.stopLabel || '';
+
+      const allBeds = await DB.getAll('beds');
+      const storeBeds = allBeds
+        .filter(b => b.storeId === store.id)
+        .sort((a, b) => {
+          const sa = computeWeightedScore(a.scores);
+          const sb = computeWeightedScore(b.scores);
+          if (sa !== null && sb === null) return -1;
+          if (sa === null && sb !== null) return 1;
+          if (sa !== null && sb !== null) return sb - sa;
+          return a.name.localeCompare(b.name);
+        });
+
+      const thumbs = new Map();
+      for (const b of storeBeds) {
+        const media = await DB.getMediaByBed(b.id);
+        const primary = media.find(m => m.id === b.primaryPhotoId) || media[0];
+        if (primary && (primary.thumbBlob || primary.blob)) {
+          thumbs.set(b.id, trackUrl(primary.thumbBlob || primary.blob));
+        }
+      }
+
+      let html = `
+        <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-3.5 text-xs text-amber-950 dark:text-amber-200">
+          <div class="font-bold uppercase tracking-wide text-[11px] text-amber-700 dark:text-amber-400 mb-1">Trial &amp; Return Policy</div>
+          <p class="leading-relaxed">${escapeHtml(store.trialNote || 'Verify trial length and return/exchange fees.')}</p>
+        </div>
+
+        <button id="btn-add-bed" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          + Add New Bed (Snap Card &amp; Rate)
+        </button>
+
+        <div class="flex items-center justify-between pt-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Beds at This Store (${storeBeds.length})</h2>
+        </div>
+
+        <div class="space-y-2.5">
+      `;
+
+      if (storeBeds.length === 0) {
+        html += `<div class="text-center py-8 text-sm text-slate-500 dark:text-slate-400">No beds listed yet. Tap <strong>+ Add New Bed</strong> to snap a card photo.</div>`;
+      }
+
+      for (const bed of storeBeds) {
+        const score = computeWeightedScore(bed.scores);
+        const thumbUrl = thumbs.get(bed.id);
+        html += `
+          <button type="button" data-bed-id="${escapeHtml(bed.id)}" class="bed-row w-full text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm hover:border-blue-400 dark:hover:border-blue-600 transition flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center border border-slate-200/70 dark:border-slate-700">
+              ${thumbUrl
+                ? `<img src="${thumbUrl}" alt="${escapeHtml(bed.name)}" class="w-full h-full object-cover" />`
+                : `<svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`
+              }
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${score !== null
+                  ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">Score ${score.toFixed(1)}</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Untested</span>`
+                }
+                ${coldBadgeHtml(bed.coldRoomSafe)}
+              </div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-1 leading-snug">${escapeHtml(bed.name)}</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(bed.materials || 'Tap to add card photo, dwell timer & scores')}</p>
+            </div>
+            <div class="shrink-0 text-right">
+              ${bed.price ? `<div class="text-xs font-bold text-slate-700 dark:text-slate-200">${formatCurrency(bed.price)}</div>` : ''}
+              <svg class="w-5 h-5 text-slate-400 ml-auto mt-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </div>
+          </button>
+        `;
+      }
+
+      html += `</div>`;
+      container.innerHTML = html;
+
+      document.getElementById('btn-add-bed').addEventListener('click', () => openBedForm(null, store));
+      container.querySelectorAll('.bed-row').forEach(btn => {
+        btn.addEventListener('click', () => openBedForm(btn.dataset.bedId, store));
+      });
+    }
+
+    // --- VIEW 3: ADD / EDIT BED FORM ---
+    async function openBedForm(bedId, storeObj) {
+      const store = storeObj || (await DB.get('stores', AppState.selectedStoreId));
+      if (bedId) {
+        const existing = await DB.get('beds', bedId);
+        AppState.editingBedId = bedId;
+        AppState.draftBed = JSON.parse(JSON.stringify(existing));
+        AppState.draftMedia = await DB.getMediaByBed(bedId);
+      } else {
+        const newId = 'bed-' + Date.now();
+        AppState.editingBedId = null;
+        AppState.draftBed = {
+          id: newId,
+          storeId: store.id,
+          name: '',
+          materials: '',
+          coldRoomSafe: 'unknown',
+          primaryPhotoId: null,
+          mediaIds: [],
+          scores: { shoulderHip: null, plushness: null, motionIsolation: null, alignmentEdge: null },
+          price: null,
+          requiredAddOns: null,
+          returnFee: store.defaultReturnFee ?? null,
+          notes: '',
+          dwellCompleted: false,
+          status: 'tested',
+          isSeed: false,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        AppState.draftMedia = [];
+      }
+      AppState.view = 'bed-form';
+      render();
+    }
+
+    async function renderBedFormView(container, titleEl, subEl) {
+      const bed = AppState.draftBed;
+      const store = await DB.get('stores', bed.storeId);
+      const isNew = AppState.editingBedId === null;
+
+      titleEl.textContent = isNew ? 'Add New Bed' : 'Evaluate Bed';
+      subEl.textContent = store ? store.name : '';
+
+      const primaryMedia = AppState.draftMedia.find(m => m.id === bed.primaryPhotoId) || AppState.draftMedia.find(m => m.kind === 'photo');
+      const primaryUrl = primaryMedia ? trackUrl(primaryMedia.blob) : null;
+      const currentScore = computeWeightedScore(bed.scores);
+      const timerState = DwellTimer.getState();
+      const isThisTimer = timerState.bedId === bed.id;
+      const clockText = DwellTimer.formatClock(isThisTimer ? timerState.remainingMs : 600000);
+
+      const sliderDefs = [
+        { key: 'shoulderHip', label: 'Shoulder & Hip Relief', weight: '35%', hint: 'Zero sharp pressure on side?' },
+        { key: 'plushness', label: 'Plushness / Initial Sink', weight: '25%', hint: 'Cloud-like cradle for lighter frame?' },
+        { key: 'motionIsolation', label: 'Motion Isolation', weight: '25%', hint: 'Partner bounce test (eyes closed)' },
+        { key: 'alignmentEdge', label: 'Spinal Alignment & Edge', weight: '15%', hint: 'Straight spine + stable edge' }
+      ];
+
+      let html = `
+        <!-- 1. Pinned Card Photo & Media Gallery -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">1. Bed Card Photo &amp; Media ${isNew ? '<span class="text-rose-500">*</span>' : ''}</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Snap the price placard, white law tag, or a bounce video.</p>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${AppState.draftMedia.length} saved</span>
+          </div>
+
+          ${primaryUrl ? `
+            <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 max-h-56 flex items-center justify-center">
+              <img id="pinned-card-img" src="${primaryUrl}" alt="Bed placard preview" class="w-full max-h-56 object-contain cursor-zoom-in" />
+              <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-medium pointer-events-none">Tap photo to zoom</span>
+            </div>
+          ` : `
+            <div class="rounded-xl border-2 border-dashed ${isNew ? 'border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/20' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'} p-5 text-center">
+              <p class="text-xs font-medium text-slate-600 dark:text-slate-300">${isNew ? 'Required: Take or attach a photo of the bed card first.' : 'No photos attached yet. Snap the showroom placard or law tag.'}</p>
+            </div>
+          `}
+
+          <!-- Media Capture Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex flex-col items-center justify-center gap-1 text-center transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span>Snap Photo</span>
+              <input id="input-camera-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <label class="cursor-pointer py-2.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold flex flex-col items-center justify-center gap-1 text-center transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span>Add Photos</span>
+              <input id="input-gallery-photo" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <label class="cursor-pointer py-2.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold flex flex-col items-center justify-center gap-1 text-center transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              <span>Add Video</span>
+              <input id="input-video" type="file" accept="video/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+
+          ${AppState.draftMedia.length > 0 ? `
+            <div class="flex gap-2 overflow-x-auto pb-1 pt-1">
+              ${AppState.draftMedia.map(m => {
+                const thumb = trackUrl(m.thumbBlob || (m.kind === 'photo' ? m.blob : null));
+                const isPrimary = m.id === bed.primaryPhotoId;
+                return `
+                  <div class="relative shrink-0 w-20">
+                    <button type="button" data-media-id="${escapeHtml(m.id)}" class="media-open w-20 h-20 rounded-xl overflow-hidden border-2 ${isPrimary ? 'border-blue-500' : 'border-slate-200 dark:border-slate-700'} bg-slate-100 dark:bg-slate-800 flex items-center justify-center relative">
+                      ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" alt="Media thumbnail" />` : `<span class="text-[11px] font-bold text-slate-500">VIDEO</span>`}
+                      ${m.kind === 'video' ? `<span class="absolute inset-0 bg-black/35 flex items-center justify-center"><svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>` : ''}
+                    </button>
+                    <button type="button" data-del-media="${escapeHtml(m.id)}" title="Remove media" class="media-delete absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shadow">×</button>
+                    <div class="text-[10px] text-center text-slate-500 dark:text-slate-400 truncate mt-0.5">${m.kind === 'video' ? 'Video ' + formatBytes(m.sizeBytes) : (isPrimary ? 'Card ★' : 'Photo')}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- 2. Bed Name & Cold-Room Check -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div>
+            <label for="field-name" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Bed Name <span class="text-rose-500">*</span></label>
+            <input id="field-name" type="text" value="${escapeHtml(bed.name)}" placeholder="e.g., Beautyrest Black Series Three Plush (Full)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="field-materials" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Materials / Law Tag Summary</label>
+            <input id="field-materials" type="text" value="${escapeHtml(bed.materials || '')}" placeholder="e.g., Pocketed coils, latex, micro-coils..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">Cold-Room Material Check (Low 60s Bedroom)</span>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { val: 'yes', label: 'Cold-Safe' },
+                { val: 'caution', label: 'Memory Foam' },
+                { val: 'unknown', label: 'Unsure' }
+              ].map(opt => `
+                <button type="button" data-cold="${opt.val}" class="cold-btn py-2 px-2 rounded-xl text-xs font-semibold border transition ${bed.coldRoomSafe === opt.val
+                  ? (opt.val === 'yes' ? 'bg-emerald-600 text-white border-emerald-600' : opt.val === 'caution' ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-700 text-white border-slate-700')
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
+                  ${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Posture Reminder + 10-Minute Dwell Timer -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 p-3 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+            <div class="font-bold text-amber-800 dark:text-amber-300">How to Lie &amp; Test This Bed:</div>
+            <p>1. Use her pillow (or match its loft) &amp; lie on her normal side for <strong>10 minutes</strong>.</p>
+            <p>2. Check if shoulder &amp; hip sink evenly without sharp pressure points.</p>
+            <p>3. Keep eyes closed while partner sits &amp; rolls over to test motion isolation.</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Side-Sleep Dwell Timer</div>
+              <div id="form-timer-clock" class="text-3xl font-mono font-extrabold tracking-tight text-slate-900 dark:text-white">${clockText}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-timer-toggle" type="button" class="px-4 py-2.5 rounded-xl font-semibold text-sm text-white shadow-sm transition ${isThisTimer && timerState.running ? 'bg-amber-500 hover:bg-amber-600' : 'bg-emerald-600 hover:bg-emerald-700'}">
+                ${isThisTimer && timerState.running ? 'Pause' : 'Start 10m'}
+              </button>
+              <button id="btn-timer-reset" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">Reset</button>
+            </div>
+          </div>
+          <label class="flex items-center gap-2.5 pt-1 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="field-dwell-done" type="checkbox" ${bed.dwellCompleted ? 'checked' : ''} class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span>10-minute side-sleep dwell test completed</span>
+          </label>
+        </section>
+
+        <!-- 4. Weighted Scoring Sliders -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Comfort &amp; Performance Scores</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Drag the handle or tap − / + (1.0 – 5.0)</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Weighted</div>
+              <div id="live-weighted-score" class="text-xl font-extrabold text-blue-600 dark:text-blue-400">${currentScore !== null ? currentScore.toFixed(2) : '—'}</div>
+            </div>
+          </div>
+
+          ${sliderDefs.map(s => {
+            const val = bed.scores[s.key];
+            const isUnrated = val === null || val === undefined;
+            const displayVal = !isUnrated ? Number(val).toFixed(1) : 'Not rated';
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between gap-2">
+                  <div>
+                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">${s.label}</span>
+                    <span class="text-[11px] font-medium text-slate-400 ml-1">(${s.weight})</span>
+                  </div>
+                  <span id="val-${s.key}" class="text-sm font-bold ${!isUnrated ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}">${displayVal}</span>
+                </div>
+                <div class="flex items-center gap-3 py-1">
+                  <button type="button" data-step-key="${s.key}" data-step-dir="-0.5" aria-label="Decrease ${s.label}" class="score-step w-10 h-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold text-lg flex items-center justify-center transition">−</button>
+                  <input id="slider-${s.key}" type="range" min="1" max="5" step="0.5" value="${!isUnrated ? val : 3}" data-score-key="${s.key}" class="score-slider flex-1 ${isUnrated ? 'unrated' : ''}" />
+                  <button type="button" data-step-key="${s.key}" data-step-dir="0.5" aria-label="Increase ${s.label}" class="score-step w-10 h-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold text-lg flex items-center justify-center transition">+</button>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400">
+                  <span>1 (Poor)</span>
+                  <span>${s.hint}</span>
+                  <span>5 (Ideal)</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <!-- 5. Price Quote & Notes -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white">Quote, Fees &amp; Showroom Notes</h2>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="field-price" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bed Quote ($)</label>
+              <input id="field-price" type="number" inputmode="decimal" value="${bed.price ?? ''}" placeholder="2500" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label for="field-addons" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Req Add-ons ($)</label>
+              <input id="field-addons" type="number" inputmode="decimal" value="${bed.requiredAddOns ?? ''}" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label for="field-fee" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Return Fee ($)</label>
+              <input id="field-fee" type="number" inputmode="decimal" value="${bed.returnFee ?? ''}" placeholder="250" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label for="field-notes" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Notes (feel, hip/shoulder comfort, noise, sales quote details)</label>
+            <textarea id="field-notes" rows="3" placeholder="e.g., Soft immediately on shoulder, zero bounce when rolling..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">${escapeHtml(bed.notes || '')}</textarea>
+          </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-3 pt-1">
+          <button id="btn-save-bed" type="button" class="flex-1 py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition">
+            Save Bed
+          </button>
+          ${!isNew ? `
+            <button id="btn-remove-bed" type="button" class="py-3.5 px-4 rounded-2xl bg-rose-100 dark:bg-rose-950/50 hover:bg-rose-200 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold text-sm transition">
+              Remove
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      container.innerHTML = html;
+
+      // Wire up Photo & Video inputs
+      const saveProcessedPhoto = async (processed) => {
+        const mediaItem = {
+          id: 'media-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          bedId: bed.id,
+          kind: 'photo',
+          label: AppState.draftMedia.length === 0 ? 'Card' : 'Photo',
+          ...processed,
+          createdAt: Date.now()
+        };
+        AppState.draftMedia.push(mediaItem);
+        if (!bed.primaryPhotoId) bed.primaryPhotoId = mediaItem.id;
+        await DB.put('media', mediaItem);
+        persistDraftState();
+      };
+
+      const handlePhotoUpload = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        showToast(`Processing ${files.length} photo${files.length > 1 ? 's' : ''}...`);
+        for (const f of files) {
+          try {
+            const processed = await processPhotoFile(f);
+            await saveProcessedPhoto(processed);
+          } catch (err) {
+            showToast('Could not process photo: ' + err.message, 'error');
+          }
+        }
+        e.target.value = '';
+        render();
+      };
+
+      document.getElementById('input-camera-photo').addEventListener('change', handlePhotoUpload);
+      document.getElementById('input-gallery-photo').addEventListener('change', handlePhotoUpload);
+
+      document.getElementById('input-video').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        showToast('Saving video clip...');
+        try {
+          const processed = await processVideoFile(file);
+          const mediaItem = {
+            id: 'media-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            bedId: bed.id,
+            kind: 'video',
+            label: 'Video',
+            ...processed,
+            createdAt: Date.now()
+          };
+          AppState.draftMedia.push(mediaItem);
+          await DB.put('media', mediaItem);
+          persistDraftState();
+          showToast('Video saved!', 'success');
+        } catch (err) {
+          showToast('Could not save video: ' + err.message, 'error');
+        }
+        e.target.value = '';
+        render();
+      });
+
+      const pinnedImg = document.getElementById('pinned-card-img');
+      if (pinnedImg && primaryMedia) {
+        pinnedImg.addEventListener('click', () => openMediaLightbox(primaryMedia, true));
+      }
+
+      container.querySelectorAll('.media-open').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = AppState.draftMedia.find(m => m.id === btn.dataset.mediaId);
+          if (item) openMediaLightbox(item, true);
+        });
+      });
+
+      container.querySelectorAll('.media-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.delMedia;
+          AppState.draftMedia = AppState.draftMedia.filter(m => m.id !== id);
+          if (bed.primaryPhotoId === id) {
+            const nextPhoto = AppState.draftMedia.find(m => m.kind === 'photo');
+            bed.primaryPhotoId = nextPhoto ? nextPhoto.id : null;
+          }
+          await DB.remove('media', id);
+          render();
+        });
+      });
+
+      document.getElementById('field-name').addEventListener('input', (e) => {
+        bed.name = e.target.value;
+        persistDraftState();
+      });
+      document.getElementById('field-materials').addEventListener('input', (e) => {
+        bed.materials = e.target.value;
+        persistDraftState();
+      });
+      container.querySelectorAll('.cold-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          bed.coldRoomSafe = btn.dataset.cold;
+          persistDraftState();
+          render();
+        });
+      });
+      document.getElementById('field-dwell-done').addEventListener('change', (e) => {
+        bed.dwellCompleted = e.target.checked;
+        persistDraftState();
+      });
+      const parseOptionalNum = (val) => (val === '' ? null : Number(val));
+      document.getElementById('field-price').addEventListener('input', (e) => {
+        bed.price = parseOptionalNum(e.target.value);
+        persistDraftState();
+      });
+      document.getElementById('field-addons').addEventListener('input', (e) => {
+        bed.requiredAddOns = parseOptionalNum(e.target.value);
+        persistDraftState();
+      });
+      document.getElementById('field-fee').addEventListener('input', (e) => {
+        bed.returnFee = parseOptionalNum(e.target.value);
+        persistDraftState();
+      });
+      document.getElementById('field-notes').addEventListener('input', (e) => {
+        bed.notes = e.target.value;
+        persistDraftState();
+      });
+
+      const applyScore = (key, rawVal) => {
+        const clamped = Math.min(5, Math.max(1, Math.round(rawVal * 2) / 2));
+        bed.scores[key] = clamped;
+        persistDraftState();
+        const sliderEl = document.getElementById(`slider-${key}`);
+        if (sliderEl) {
+          sliderEl.value = clamped;
+          sliderEl.classList.remove('unrated');
+        }
+        const valEl = document.getElementById(`val-${key}`);
+        if (valEl) {
+          valEl.textContent = clamped.toFixed(1);
+          valEl.className = 'text-sm font-bold text-blue-600 dark:text-blue-400';
+        }
+        const score = computeWeightedScore(bed.scores);
+        const scoreEl = document.getElementById('live-weighted-score');
+        if (scoreEl) scoreEl.textContent = score !== null ? score.toFixed(2) : '—';
+      };
+
+      container.querySelectorAll('.score-slider').forEach(slider => {
+        const onSlide = () => applyScore(slider.dataset.scoreKey, parseFloat(slider.value));
+        slider.addEventListener('input', onSlide);
+        slider.addEventListener('change', onSlide);
+      });
+
+      container.querySelectorAll('.score-step').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.stepKey;
+          const delta = parseFloat(btn.dataset.stepDir);
+          const current = bed.scores[key] !== null && bed.scores[key] !== undefined ? bed.scores[key] : 3;
+          applyScore(key, current + delta);
+        });
+      });
+
+      document.getElementById('btn-timer-toggle').addEventListener('click', async () => {
+        const cur = DwellTimer.getState();
+        if (cur.bedId === bed.id && cur.running) {
+          await DwellTimer.pause();
+        } else {
+          await DwellTimer.start(bed.id, bed.name || 'Current Bed', 600000);
+        }
+        render();
+      });
+
+      document.getElementById('btn-timer-reset').addEventListener('click', async () => {
+        await DwellTimer.reset(bed.id, bed.name || 'Current Bed', 600000);
+        render();
+      });
+
+      document.getElementById('btn-save-bed').addEventListener('click', async () => {
+        const trimmedName = (bed.name || '').trim();
+        if (!trimmedName) {
+          showToast('Please enter the bed name before saving.', 'error');
+          document.getElementById('field-name').focus();
+          return;
+        }
+        const hasPhoto = AppState.draftMedia.some(m => m.kind === 'photo');
+        if (isNew && !hasPhoto) {
+          showToast('Please snap or attach at least one photo of the bed card first.', 'error');
+          return;
+        }
+        bed.name = trimmedName;
+        bed.mediaIds = AppState.draftMedia.map(m => m.id);
+        bed.status = computeWeightedScore(bed.scores) !== null ? 'tested' : bed.status;
+        bed.updatedAt = Date.now();
+        await DB.put('beds', bed);
+        showToast('Bed saved!', 'success');
+        AppState.view = 'store-detail';
+        AppState.selectedStoreId = bed.storeId;
+        render();
+      });
+
+      const btnRemove = document.getElementById('btn-remove-bed');
+      if (btnRemove) {
+        btnRemove.addEventListener('click', () => openDeleteConfirmModal(bed, AppState.draftMedia));
+      }
+    }
+
+    // --- VIEW 4: RANKING LIST (EXPANDABLE CARDS) ---
+    async function renderRankingView(container) {
+      const stores = await DB.getAll('stores');
+      const storeMap = new Map(stores.map(s => [s.id, s]));
+      const beds = await DB.getAll('beds');
+
+      const ratedBeds = beds
+        .map(b => ({ bed: b, score: computeWeightedScore(b.scores), store: storeMap.get(b.storeId) }))
+        .filter(item => item.score !== null);
+
+      if (AppState.rankSort === 'price') {
+        ratedBeds.sort((a, b) => (a.bed.price ?? 999999) - (b.bed.price ?? 999999) || b.score - a.score);
+      } else if (AppState.rankSort === 'cold') {
+        const order = { yes: 0, unknown: 1, caution: 2 };
+        ratedBeds.sort((a, b) => (order[a.bed.coldRoomSafe] ?? 1) - (order[b.bed.coldRoomSafe] ?? 1) || b.score - a.score);
+      } else {
+        ratedBeds.sort((a, b) => b.score - a.score);
+      }
+
+      if (ratedBeds.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 mx-auto flex items-center justify-center">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <h2 class="text-base font-bold">No Rated Mattresses Yet</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">Select a store, tap a bed (or add one from the floor), and rate it with the sliders to see your live leaderboard here.</p>
+            <button id="btn-go-stores" type="button" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Go to Stores</button>
+          </div>
+        `;
+        document.getElementById('btn-go-stores').addEventListener('click', () => {
+          AppState.view = 'stores';
+          render();
+        });
+        return;
+      }
+
+      const mediaMap = new Map();
+      for (const item of ratedBeds) {
+        mediaMap.set(item.bed.id, await DB.getMediaByBed(item.bed.id));
+      }
+
+      let html = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            ${[
+              { id: 'score', label: 'Top Score' },
+              { id: 'cold', label: 'Cold-Safe' },
+              { id: 'price', label: 'Lowest Price' }
+            ].map(s => `
+              <button type="button" data-sort="${s.id}" class="sort-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition ${AppState.rankSort === s.id
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'}">
+                ${s.label}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-3">
+      `;
+
+      ratedBeds.forEach(({ bed, score, store }, idx) => {
+        const rank = idx + 1;
+        const isExpanded = AppState.expandedRankIds.has(bed.id);
+        const mediaList = mediaMap.get(bed.id) || [];
+        const primary = mediaList.find(m => m.id === bed.primaryPhotoId) || mediaList[0];
+        const thumbUrl = primary ? trackUrl(primary.thumbBlob || primary.blob) : null;
+
+        const rankColor = rank === 1
+          ? 'bg-emerald-600 text-white'
+          : rank === 2
+            ? 'bg-blue-600 text-white'
+            : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+
+        html += `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border ${isExpanded ? 'border-blue-400 dark:border-blue-600 ring-1 ring-blue-400/30' : 'border-slate-200 dark:border-slate-800'} shadow-sm overflow-hidden transition">
+            <button type="button" data-toggle-rank="${escapeHtml(bed.id)}" class="rank-toggle w-full text-left p-3.5 flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl ${rankColor} font-extrabold text-xs flex items-center justify-center shrink-0">#${rank}</div>
+              <div class="w-14 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center border border-slate-200/70 dark:border-slate-700">
+                ${thumbUrl
+                  ? `<img src="${thumbUrl}" alt="${escapeHtml(bed.name)}" class="w-full h-full object-cover" />`
+                  : `<svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`
+                }
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(bed.name)}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(store ? store.name : 'Unknown Store')} ${bed.price ? '• ' + formatCurrency(bed.price) : ''}</p>
+                <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                  ${coldBadgeHtml(bed.coldRoomSafe)}
+                  ${bed.dwellCompleted ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">10m Dwell ✓</span>` : ''}
+                </div>
+              </div>
+              <div class="shrink-0 text-right pl-1">
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white leading-none">${score.toFixed(1)}</div>
+                <div class="text-[10px] font-semibold text-slate-400 mt-0.5">/ 5.0</div>
+              </div>
+            </button>
+
+            ${isExpanded ? `
+              <div class="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/60 dark:bg-slate-950/40">
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  ${[
+                    { label: 'Shoulder/Hip (35%)', val: bed.scores.shoulderHip },
+                    { label: 'Plushness (25%)', val: bed.scores.plushness },
+                    { label: 'Motion Iso (25%)', val: bed.scores.motionIsolation },
+                    { label: 'Align/Edge (15%)', val: bed.scores.alignmentEdge }
+                  ].map(m => `
+                    <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-2">
+                      <div class="flex justify-between font-medium text-slate-600 dark:text-slate-300">
+                        <span>${m.label}</span>
+                        <span class="font-bold text-slate-900 dark:text-white">${m.val !== null ? Number(m.val).toFixed(1) : '—'}</span>
+                      </div>
+                      <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 mt-1.5 overflow-hidden">
+                        <div class="h-full bg-blue-600 rounded-full" style="width: ${m.val ? (m.val / 5) * 100 : 0}%"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-2.5 text-xs space-y-1">
+                  <div class="flex flex-wrap gap-x-4 gap-y-1 font-medium text-slate-700 dark:text-slate-200">
+                    <span>Quote: <strong>${formatCurrency(bed.price)}</strong></span>
+                    <span>Add-ons: <strong>${formatCurrency(bed.requiredAddOns)}</strong></span>
+                    <span>Return Fee: <strong>${formatCurrency(bed.returnFee)}</strong></span>
+                  </div>
+                  ${store && store.trialNote ? `<p class="text-[11px] text-amber-800 dark:text-amber-300">${escapeHtml(store.trialNote)}</p>` : ''}
+                </div>
+
+                ${bed.notes ? `
+                  <div class="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-2.5">
+                    <div class="text-[10px] font-bold uppercase text-slate-400 mb-0.5">Notes</div>
+                    <p class="whitespace-pre-wrap">${escapeHtml(bed.notes)}</p>
+                  </div>
+                ` : ''}
+
+                ${mediaList.length > 0 ? `
+                  <div class="flex gap-2 overflow-x-auto pb-1">
+                    ${mediaList.map(m => {
+                      const t = trackUrl(m.thumbBlob || (m.kind === 'photo' ? m.blob : null));
+                      return `
+                        <button type="button" data-rank-media="${escapeHtml(m.id)}" data-rank-bed="${escapeHtml(bed.id)}" class="rank-media-open relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0 flex items-center justify-center">
+                          ${t ? `<img src="${t}" class="w-full h-full object-cover" alt="Media" />` : `<span class="text-[10px] font-bold">VID</span>`}
+                          ${m.kind === 'video' ? `<span class="absolute inset-0 bg-black/35 flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>` : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+
+                <div class="flex items-center gap-2 pt-1">
+                  <button type="button" data-edit-bed="${escapeHtml(bed.id)}" data-store-id="${escapeHtml(bed.storeId)}" class="rank-edit flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Edit Bed</button>
+                  <button type="button" data-del-bed="${escapeHtml(bed.id)}" class="rank-del py-2.5 px-4 rounded-xl bg-rose-100 dark:bg-rose-950/50 hover:bg-rose-200 text-rose-700 dark:text-rose-300 text-xs font-semibold transition">Remove</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+
+      container.querySelectorAll('.sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AppState.rankSort = btn.dataset.sort;
+          render();
+        });
+      });
+
+      container.querySelectorAll('.rank-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleRank;
+          if (AppState.expandedRankIds.has(id)) AppState.expandedRankIds.delete(id);
+          else AppState.expandedRankIds.add(id);
+          render();
+        });
+      });
+
+      container.querySelectorAll('.rank-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AppState.selectedStoreId = btn.dataset.storeId;
+          openBedForm(btn.dataset.editBed, null);
+        });
+      });
+
+      container.querySelectorAll('.rank-del').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const b = await DB.get('beds', btn.dataset.delBed);
+          const m = await DB.getMediaByBed(btn.dataset.delBed);
+          if (b) openDeleteConfirmModal(b, m);
+        });
+      });
+
+      container.querySelectorAll('.rank-media-open').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const list = mediaMap.get(btn.dataset.rankBed) || [];
+          const item = list.find(x => x.id === btn.dataset.rankMedia);
+          if (item) openMediaLightbox(item, false);
+        });
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       9. MODALS (2-Step Delete, Add Store, Lightbox, Data/ZIP/Drive)
+       ------------------------------------------------------------------------- */
+    let activeModalCleanup = null;
+
+    function showModal(htmlContent, onCleanup = null) {
+      if (activeModalCleanup) {
+        try { activeModalCleanup(); } catch (_) {}
+        activeModalCleanup = null;
+      }
+      activeModalCleanup = onCleanup;
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div id="modal-backdrop" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            ${htmlContent}
+          </div>
+        </div>
+      `;
+      root.classList.remove('hidden');
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
+    }
+
+    function closeModal() {
+      if (activeModalCleanup) {
+        try { activeModalCleanup(); } catch (_) {}
+        activeModalCleanup = null;
+      }
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function openDeleteConfirmModal(bed, mediaList) {
+      const primary = (mediaList || []).find(m => m.id === bed.primaryPhotoId) || (mediaList || [])[0];
+      const thumbUrl = primary ? URL.createObjectURL(primary.thumbBlob || primary.blob) : null;
+
+      showModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-start gap-3">
+            ${thumbUrl ? `<img src="${thumbUrl}" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700" alt="Bed thumbnail" />` : ''}
+            <div class="min-w-0">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Remove Mattress?</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Permanently delete <strong>${escapeHtml(bed.name)}</strong>, its scores, and ${(mediaList || []).length} saved photo/video file(s)?</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button id="del-cancel" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">Cancel</button>
+            <button id="del-confirm" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Yes, Remove</button>
+          </div>
+        </div>
+      `, () => {
+        if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+      });
+
+      document.getElementById('del-cancel').addEventListener('click', closeModal);
+      document.getElementById('del-confirm').addEventListener('click', async () => {
+        for (const m of (mediaList || [])) {
+          await DB.remove('media', m.id);
+        }
+        await DB.remove('beds', bed.id);
+        if (bed.isSeed) {
+          await DB.recordTombstone(bed.id);
+        }
+        AppState.expandedRankIds.delete(bed.id);
+        closeModal();
+        showToast('Mattress removed.', 'info');
+        if (AppState.view === 'bed-form') {
+          AppState.view = 'store-detail';
+        }
+        render();
+      });
+    }
+
+    function openAddStoreModal() {
+      showModal(`
+        <div class="p-5 space-y-4">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Add Showroom / Store</h3>
+          <div class="space-y-3">
+            <div>
+              <label for="new-store-name" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Store Name *</label>
+              <input id="new-store-name" type="text" placeholder="e.g., Original Mattress Factory" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label for="new-store-addr" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Address / Location</label>
+              <input id="new-store-addr" type="text" placeholder="e.g., 7204 McKnight Rd" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label for="new-store-trial" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Trial &amp; Return Policy</label>
+              <textarea id="new-store-trial" rows="2" placeholder="e.g., 120-night trial, $99 exchange fee..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"></textarea>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button id="store-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Cancel</button>
+            <button id="store-save" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Add Store</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('store-cancel').addEventListener('click', closeModal);
+      document.getElementById('store-save').addEventListener('click', async () => {
+        const name = document.getElementById('new-store-name').value.trim();
+        if (!name) {
+          showToast('Please enter a store name.', 'error');
+          return;
+        }
+        const now = Date.now();
+        const store = {
+          id: 'store-' + now,
+          stopOrder: 5,
+          stopLabel: 'Added Showroom',
+          name,
+          address: document.getElementById('new-store-addr').value.trim(),
+          trialNote: document.getElementById('new-store-trial').value.trim() || 'Ask associate for trial & return policy.',
+          defaultReturnFee: null,
+          isSeed: false,
+          createdAt: now,
+          updatedAt: now
+        };
+        await DB.put('stores', store);
+        closeModal();
+        showToast('Store added!', 'success');
+        render();
+      });
+    }
+
+    function openMediaLightbox(mediaItem, canSetPrimary = false) {
+      const url = URL.createObjectURL(mediaItem.blob);
+      const isPrimary = AppState.draftBed && AppState.draftBed.primaryPhotoId === mediaItem.id;
+
+      showModal(`
+        <div class="p-3 bg-slate-950 text-white flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold truncate">${escapeHtml(mediaItem.label || (mediaItem.kind === 'video' ? 'Video Clip' : 'Photo'))} (${formatBytes(mediaItem.sizeBytes)})</span>
+          <div class="flex items-center gap-2 shrink-0">
+            ${canSetPrimary && mediaItem.kind === 'photo' && !isPrimary ? `
+              <button id="lb-set-primary" type="button" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold">Set as Card ★</button>
+            ` : ''}
+            <button id="lb-close" type="button" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold">Close</button>
+          </div>
+        </div>
+        <div class="bg-black flex items-center justify-center overflow-auto max-h-[75vh] p-2">
+          ${mediaItem.kind === 'video'
+            ? `<video src="${url}" controls autoplay playsinline class="max-w-full max-h-[70vh] rounded-lg"></video>`
+            : `<img src="${url}" alt="Full media" class="max-w-full max-h-[70vh] object-contain rounded-lg" />`
+          }
+        </div>
+      `, () => URL.revokeObjectURL(url));
+
+      document.getElementById('lb-close').addEventListener('click', closeModal);
+      const btnPrim = document.getElementById('lb-set-primary');
+      if (btnPrim && AppState.draftBed) {
+        btnPrim.addEventListener('click', () => {
+          AppState.draftBed.primaryPhotoId = mediaItem.id;
+          closeModal();
+          showToast('Updated primary card photo.', 'success');
+          render();
+        });
+      }
+    }
+
+    async function buildBackupZip() {
+      const stores = await DB.getAll('stores');
+      const beds = await DB.getAll('beds');
+      const media = await DB.getAll('media');
+      const meta = await DB.getAll('meta');
+
+      const enc = new TextEncoder();
+      const entries = [];
+      const mediaIndex = [];
+
+      for (const m of media) {
+        const ext = m.kind === 'video' ? (m.mimeType && m.mimeType.includes('webm') ? 'webm' : 'mp4') : 'jpg';
+        const fileName = `media/${m.id}.${ext}`;
+        const buf = await m.blob.arrayBuffer();
+        entries.push({ name: fileName, data: new Uint8Array(buf) });
+        mediaIndex.push({
+          id: m.id,
+          bedId: m.bedId,
+          kind: m.kind,
+          label: m.label,
+          mimeType: m.mimeType,
+          sizeBytes: m.sizeBytes,
+          createdAt: m.createdAt,
+          fileName
+        });
+      }
+
+      const manifest = {
+        app: 'Mattress Scout',
+        appVersion: APP_VERSION,
+        schemaVersion: DB_VERSION,
+        exportedAt: new Date().toISOString(),
+        counts: { stores: stores.length, beds: beds.length, media: media.length }
+      };
+
+      const dataPayload = { meta, stores, beds, mediaIndex };
+      entries.unshift(
+        { name: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
+        { name: 'data.json', data: enc.encode(JSON.stringify(dataPayload, null, 2)) }
+      );
+
+      const zipBlob = ZipUtil.createZip(entries);
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      return { zipBlob, fileName: `mattress-scout-backup-${dateStamp}.zip` };
+    }
+
+    async function openDataModal() {
+      const stores = await DB.getAll('stores');
+      const beds = await DB.getAll('beds');
+      const media = await DB.getAll('media');
+      const totalMediaBytes = media.reduce((s, m) => s + (m.sizeBytes || 0), 0);
+
+      let quotaText = DB.isMemoryMode() ? 'In-Memory Preview Mode' : 'IndexedDB Active';
+      if (!DB.isMemoryMode() && navigator.storage && navigator.storage.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          if (est.usage !== undefined && est.quota) {
+            quotaText = `${formatBytes(est.usage)} used of ${formatBytes(est.quota)}`;
+          }
+        } catch (_) {}
+      }
+
+      showModal(`
+        <div class="p-5 space-y-4 overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Backup, ZIP &amp; Drive</h3>
+            <button id="data-close" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Close</button>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-1">
+            <div class="flex justify-between"><span>Stores / Beds:</span><strong>${stores.length} stores • ${beds.length} beds</strong></div>
+            <div class="flex justify-between"><span>Saved Media:</span><strong>${media.length} files (${formatBytes(totalMediaBytes)})</strong></div>
+            <div class="flex justify-between"><span>Storage:</span><strong>${escapeHtml(quotaText)}</strong></div>
+          </div>
+
+          <div class="space-y-2.5">
+            <button id="btn-export-zip" type="button" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+              Download Full .ZIP Backup
+            </button>
+
+            <button id="btn-share-drive" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+              Share .ZIP to Google Drive / Partner
+            </button>
+
+            <label class="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition">
+              Import &amp; Merge .ZIP Backup
+              <input id="input-import-zip" type="file" accept=".zip,application/zip" class="hidden" />
+            </label>
+          </div>
+
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            Your data persists locally across app updates. On Android Chrome, <strong>Share .ZIP to Google Drive</strong> opens the native share sheet to save directly into your Drive folder without OAuth setup.
+          </p>
+        </div>
+      `);
+
+      document.getElementById('data-close').addEventListener('click', closeModal);
+
+      document.getElementById('btn-export-zip').addEventListener('click', async () => {
+        try {
+          showToast('Building ZIP backup...');
+          const { zipBlob, fileName } = await buildBackupZip();
+          const url = URL.createObjectURL(zipBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast(`Exported ${fileName}`, 'success');
+        } catch (err) {
+          showToast('Export failed: ' + err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-share-drive').addEventListener('click', async () => {
+        try {
+          showToast('Preparing ZIP for share...');
+          const { zipBlob, fileName } = await buildBackupZip();
+          const file = new File([zipBlob], fileName, { type: 'application/zip' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Mattress Scout Backup',
+              text: 'Mattress showroom scores, notes, and photos.',
+              files: [file]
+            });
+            showToast('Shared backup!', 'success');
+          } else {
+            const url = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast('Web Share unavailable here — downloaded ZIP instead.', 'info');
+          }
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            showToast('Share failed: ' + err.message, 'error');
+          }
+        }
+      });
+
+      document.getElementById('input-import-zip').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const zipFiles = await ZipUtil.readZip(buf);
+          const dec = new TextDecoder();
+          if (!zipFiles.has('manifest.json') || !zipFiles.has('data.json')) {
+            throw new Error('Missing manifest.json or data.json inside ZIP.');
+          }
+          const manifest = JSON.parse(dec.decode(zipFiles.get('manifest.json')));
+          const data = JSON.parse(dec.decode(zipFiles.get('data.json')));
+          openImportConfirmModal(manifest, data, zipFiles);
+        } catch (err) {
+          showToast('Import failed: ' + err.message, 'error');
+        }
+      });
+    }
+
+    function openImportConfirmModal(manifest, data, zipFiles) {
+      showModal(`
+        <div class="p-5 space-y-4">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Import Backup Archive?</h3>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3 text-xs space-y-1">
+            <div><strong>Exported:</strong> ${escapeHtml(manifest.exportedAt ? new Date(manifest.exportedAt).toLocaleString() : 'Unknown')}</div>
+            <div><strong>Contents:</strong> ${data.stores.length} stores, ${data.beds.length} beds, ${(data.mediaIndex || []).length} media files</div>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400"><strong>Merge</strong> keeps the newest version of each bed and combines photos. <strong>Replace All</strong> overwrites local data with this backup.</p>
+          <div class="flex items-center justify-end gap-2">
+            <button id="imp-cancel" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Cancel</button>
+            <button id="imp-merge" type="button" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Merge</button>
+            <button id="imp-replace" type="button" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Replace All</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('imp-cancel').addEventListener('click', closeModal);
+
+      async function runImport(replaceAll) {
+        try {
+          if (replaceAll) {
+            await DB.clearStore('stores');
+            await DB.clearStore('beds');
+            await DB.clearStore('media');
+          }
+          for (const s of (data.stores || [])) {
+            const existing = await DB.get('stores', s.id);
+            if (!existing || replaceAll || (s.updatedAt || 0) > (existing.updatedAt || 0)) {
+              await DB.put('stores', s);
+            }
+          }
+          for (const b of (data.beds || [])) {
+            const existing = await DB.get('beds', b.id);
+            if (!existing || replaceAll || (b.updatedAt || 0) > (existing.updatedAt || 0)) {
+              await DB.put('beds', b);
+            }
+          }
+          for (const m of (data.mediaIndex || [])) {
+            const rawBytes = zipFiles.get(m.fileName);
+            if (!rawBytes) continue;
+            const blob = new Blob([rawBytes], { type: m.mimeType || 'image/jpeg' });
+            let thumbBlob = null;
+            if (m.kind === 'photo') {
+              try {
+                const bm = await createImageBitmap(blob);
+                thumbBlob = await resizeBitmapToBlob(bm, 200, 0.72);
+                if (bm.close) bm.close();
+              } catch (_) {}
+            }
+            await DB.put('media', {
+              id: m.id,
+              bedId: m.bedId,
+              kind: m.kind,
+              label: m.label,
+              mimeType: m.mimeType,
+              sizeBytes: blob.size,
+              blob,
+              thumbBlob,
+              createdAt: m.createdAt || Date.now()
+            });
+          }
+          closeModal();
+          showToast(replaceAll ? 'Backup restored!' : 'Backup merged!', 'success');
+          AppState.view = 'stores';
+          render();
+        } catch (err) {
+          showToast('Restore failed: ' + err.message, 'error');
+        }
+      }
+
+      document.getElementById('imp-merge').addEventListener('click', () => runImport(false));
+      document.getElementById('imp-replace').addEventListener('click', () => runImport(true));
+    }
+
+    /* -------------------------------------------------------------------------
+       10. PRINT / SAVE PDF REPORT
+       ------------------------------------------------------------------------- */
+    async function triggerPrintReport() {
+      const reportEl = document.getElementById('print-report');
+      const stores = await DB.getAll('stores');
+      const storeMap = new Map(stores.map(s => [s.id, s]));
+      const beds = await DB.getAll('beds');
+      const rated = beds
+        .map(b => ({ bed: b, score: computeWeightedScore(b.scores), store: storeMap.get(b.storeId) }))
+        .filter(x => x.score !== null)
+        .sort((a, b) => b.score - a.score);
+
+      const printUrls = [];
+      let cardsHtml = '';
+
+      if (rated.length === 0) {
+        cardsHtml = `<p class="text-sm text-slate-600 mt-4">No rated mattresses yet. Rate at least one mattress to include it in the comparison report.</p>`;
+      } else {
+        for (let i = 0; i < rated.length; i++) {
+          const { bed, score, store } = rated[i];
+          const media = await DB.getMediaByBed(bed.id);
+          const photos = media.filter(m => m.kind === 'photo');
+          const videos = media.filter(m => m.kind === 'video');
+          const photoImgs = photos.map(p => {
+            const u = URL.createObjectURL(p.thumbBlob || p.blob);
+            printUrls.push(u);
+            return `<img src="${u}" class="w-24 h-24 object-cover rounded-lg border border-slate-300" />`;
+          }).join('');
+
+          cardsHtml += `
+            <div class="print-card border border-slate-300 rounded-xl p-4 mb-4">
+              <div class="flex justify-between items-start gap-4">
+                <div>
+                  <div class="text-xs font-bold uppercase text-slate-500">Rank #${i + 1} • ${escapeHtml(store ? store.name : '')}</div>
+                  <h2 class="text-lg font-bold">${escapeHtml(bed.name)}</h2>
+                  <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(bed.materials || '')}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-2xl font-extrabold">${score.toFixed(2)} / 5.0</div>
+                  <div class="text-xs font-semibold">${bed.coldRoomSafe === 'yes' ? 'Cold-Room Safe' : bed.coldRoomSafe === 'caution' ? 'Caution: Memory Foam' : 'Cold Check Unset'}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-xs mt-3 pt-2 border-t border-slate-200">
+                <div><strong>Shoulder/Hip:</strong> ${bed.scores.shoulderHip ?? '—'}</div>
+                <div><strong>Plushness:</strong> ${bed.scores.plushness ?? '—'}</div>
+                <div><strong>Motion Iso:</strong> ${bed.scores.motionIsolation ?? '—'}</div>
+                <div><strong>Align/Edge:</strong> ${bed.scores.alignmentEdge ?? '—'}</div>
+              </div>
+              <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs mt-2">
+                <span><strong>Quote:</strong> ${formatCurrency(bed.price)}</span>
+                <span><strong>Req Add-ons:</strong> ${formatCurrency(bed.requiredAddOns)}</span>
+                <span><strong>Return Fee:</strong> ${formatCurrency(bed.returnFee)}</span>
+                <span><strong>10m Dwell:</strong> ${bed.dwellCompleted ? 'Yes' : 'No'}</span>
+              </div>
+              ${store && store.trialNote ? `<div class="text-xs text-slate-700 mt-1"><strong>Trial Policy:</strong> ${escapeHtml(store.trialNote)}</div>` : ''}
+              ${bed.notes ? `<div class="text-xs text-slate-800 mt-2 bg-slate-50 p-2 rounded border border-slate-200"><strong>Notes:</strong> ${escapeHtml(bed.notes)}</div>` : ''}
+              ${photoImgs ? `<div class="flex flex-wrap gap-2 mt-3">${photoImgs}</div>` : ''}
+              ${videos.length ? `<div class="text-xs text-slate-500 mt-2">Attached videos: ${videos.length} clip(s) saved in ZIP backup.</div>` : ''}
+            </div>
+          `;
+        }
+      }
+
+      reportEl.innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-end">
+          <div>
+            <h1 class="text-2xl font-extrabold">Mattress Scout — Showroom Report</h1>
+            <p class="text-xs text-slate-600">Weights: Shoulder/Hip 35% • Plushness 25% • Motion Isolation 25% • Alignment/Edge 15%</p>
+          </div>
+          <div class="text-xs text-slate-500">${new Date().toLocaleDateString()}</div>
+        </div>
+        ${cardsHtml}
+      `;
+
+      const cleanup = () => {
+        printUrls.forEach(u => URL.revokeObjectURL(u));
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => window.print(), 150);
+    }
+
+    /* -------------------------------------------------------------------------
+       11. GLOBAL EVENTS, THEME & BOOTSTRAP
+       ------------------------------------------------------------------------- */
+    function updateGlobalTimerBar(tState) {
+      const bar = document.getElementById('global-timer-bar');
+      const clock = document.getElementById('global-timer-clock');
+      const label = document.getElementById('global-timer-label');
+      const formClock = document.getElementById('form-timer-clock');
+
+      if (formClock && AppState.view === 'bed-form' && AppState.draftBed && tState.bedId === AppState.draftBed.id) {
+        formClock.textContent = DwellTimer.formatClock(tState.remainingMs);
+      }
+
+      if (tState.running && !(AppState.view === 'bed-form' && AppState.draftBed && AppState.draftBed.id === tState.bedId)) {
+        bar.classList.remove('hidden');
+        label.textContent = `Dwell: ${tState.bedName || 'Active Bed'}`;
+        clock.textContent = DwellTimer.formatClock(tState.remainingMs);
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem('mattress_scout_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+      document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('mattress_scout_theme', isDark ? 'dark' : 'light');
+      });
+    }
+
+    async function bootstrap() {
+      initTheme();
+      await DB.init();
+      await DwellTimer.init();
+
+      DwellTimer.subscribe(updateGlobalTimerBar);
+
+      document.getElementById('tab-stores').addEventListener('click', () => {
+        AppState.view = 'stores';
+        render();
+      });
+
+      document.getElementById('tab-ranking').addEventListener('click', () => {
+        AppState.view = 'ranking';
+        render();
+      });
+
+      document.getElementById('btn-back').addEventListener('click', () => {
+        if (AppState.view === 'bed-form') AppState.view = 'store-detail';
+        else if (AppState.view === 'store-detail') AppState.view = 'stores';
+        render();
+      });
+
+      document.getElementById('btn-jump-timer').addEventListener('click', async () => {
+        const t = DwellTimer.getState();
+        if (t.bedId) {
+          const bed = await DB.get('beds', t.bedId);
+          if (bed) {
+            AppState.selectedStoreId = bed.storeId;
+            openBedForm(bed.id, null);
+          }
+        }
+      });
+
+      document.getElementById('btn-open-data').addEventListener('click', openDataModal);
+      document.getElementById('btn-open-print').addEventListener('click', triggerPrintReport);
+
+      await restoreDraftState();
+      await render();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootstrap);
+    } else {
+      bootstrap();
+    }
+  </script>
+</body>
+</html>
